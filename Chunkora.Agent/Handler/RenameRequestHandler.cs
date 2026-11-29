@@ -56,17 +56,17 @@ public class RenameRequestHandler : IRequestHandler<InstanceIoRenameResponse>
                 return;
             }
 
-            if (Request.Type == InstanceIoObjectType.File)
-            {
-                File.Move(from, to);
-            } 
-            else if (Request.Type == InstanceIoObjectType.Directory)
+            if (Directory.Exists(from))
             {
                 Directory.Move(from, to);
             }
+            else if (File.Exists(from))
+            {
+                File.Move(from, to);
+            }
             else
             {
-                throw new ArgumentException("Invalid object type");
+                throw new ArgumentException("Invalid source path");
             }
             var finishedMessage = new InstanceIoRenameResponse
             {

@@ -434,7 +434,7 @@ public class InstanceIoConnectionManager
     }
     
     public async Task<InstanceIoDeleteResponse> DeleteObjectAsync(Instance instance, string basePath, string name, 
-        InstanceIoObjectType type, CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         var requestId = Guid.NewGuid().ToString("N");
         var pending = new PendingRequest<InstanceIoDeleteResponse>();
@@ -449,7 +449,6 @@ public class InstanceIoConnectionManager
                 {
                     RequestId = requestId,
                     InstanceId = instance.Id.ToString("N"),
-                    Type = type,
                     BasePath = basePath,
                     Name = name
                 }
@@ -473,7 +472,7 @@ public class InstanceIoConnectionManager
     }
     
     public async Task<InstanceIoCopyResponse> CopyObjectAsync(Instance instance, string basePath, string name, string destination, 
-        InstanceIoObjectType type, CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         var requestId = Guid.NewGuid().ToString("N");
         var pending = new PendingRequest<InstanceIoCopyResponse>();
@@ -488,7 +487,6 @@ public class InstanceIoConnectionManager
                 {
                     RequestId = requestId,
                     InstanceId = instance.Id.ToString("N"),
-                    Type = type,
                     BasePath = basePath,
                     Name = name,
                     Destination = destination
@@ -513,7 +511,7 @@ public class InstanceIoConnectionManager
     }
     
     public async Task<InstanceIoMoveResponse> MoveObjectAsync(Instance instance, string basePath, string name, string destination, 
-        InstanceIoObjectType type, CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         var requestId = Guid.NewGuid().ToString("N");
         var pending = new PendingRequest<InstanceIoMoveResponse>();
@@ -528,7 +526,6 @@ public class InstanceIoConnectionManager
                 {
                     RequestId = requestId,
                     InstanceId = instance.Id.ToString("N"),
-                    Type = type,
                     BasePath = basePath,
                     Name = name,
                     Destination = destination
@@ -553,7 +550,7 @@ public class InstanceIoConnectionManager
     }
     
     public async Task<InstanceIoRenameResponse> RenameObjectAsync(Instance instance, string basePath, string name, string newName, 
-        InstanceIoObjectType type, CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         var requestId = Guid.NewGuid().ToString("N");
         var pending = new PendingRequest<InstanceIoRenameResponse>();
@@ -568,7 +565,6 @@ public class InstanceIoConnectionManager
                 {
                     RequestId = requestId,
                     InstanceId = instance.Id.ToString("N"),
-                    Type = type,
                     BasePath = basePath,
                     Name = name,
                     NewName = newName

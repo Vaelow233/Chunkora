@@ -19,18 +19,7 @@ import {
 } from "@/components/ui/breadcrumb.tsx";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "@/components/ui/toast.tsx";
-import {
-    changeObjectPermission,
-    copyDirectory,
-    copyFile,
-    createNewDirectory,
-    createNewFile,
-    deleteDirectory,
-    deleteFile,
-    downloadFile,
-    listFiles, moveDirectory, moveFile, renameDirectory, renameFile,
-    uploadFile
-} from "@/api/instance.ts";
+import * as instanceApi from "@/api/instance.ts";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table.tsx";
 import {
     Dialog,
@@ -87,7 +76,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     const [uploading, setUploading] = useState(false)
     const [openRename, setOpenRename] = useState(false)
     const [originName, setOriginName] = useState("")
-    const [originType, setOriginType] = useState("")
     const [newName, setNewName] = useState("")
     const [renaming, setRenaming] = useState(false)
     
@@ -95,7 +83,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     const [fileToCopy, setFileToCopy] = useState("")
     const [pathToMove, setPathToMove] = useState("")
     const [fileToMove, setFileToMove] = useState("")
-    const [isFileCopyOrMove, setIsFileCopyOrMove] = useState(false)
 
     const [editing, setEditing] = useState(false)
     const [editingDirectory, setEditingDirectory] = useState<string[]>([])
@@ -108,7 +95,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
 
     const filesQuery = useQuery({
         queryKey: ["instance", id, "files", directory, page],
-        queryFn: () => listFiles(id, "./" + directory.join("/"), (page - 1) * PAGE_SIZE, PAGE_SIZE),
+        queryFn: () => instanceApi.listFiles(id, "./" + directory.join("/"), (page - 1) * PAGE_SIZE, PAGE_SIZE),
     })
 
     const totalPage = Math.ceil((filesQuery.data?.total ?? 0) / PAGE_SIZE)
@@ -144,7 +131,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     
     const download = async (name: string) => {
         try {
-            await downloadFile(id, "./" + [...directory, name].join("/"))
+            await instanceApi.downloadFile(id, "./" + [...directory, name].join("/"))
         } catch (e) {
             toast.add({
                 type: "error",
@@ -171,7 +158,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         setCreatingFile(true)
         try {
-            await createNewFile(id, "./" + directory.join("/"), fileToCreate)
+            await instanceApi.createNewFile(id, "./" + directory.join("/"), fileToCreate)
             toast.add({
                 type: "success",
                 title: `Create file ${fileToCreate} successfully.`,
@@ -201,7 +188,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         setCreatingDir(true)
         try {
-            await createNewDirectory(id, "./" + directory.join("/"), dirToCreate)
+            await instanceApi.createNewDirectory(id, "./" + directory.join("/"), dirToCreate)
             toast.add({
                 type: "success",
                 title: `Create folder ${dirToCreate} successfully.`,
@@ -241,7 +228,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         setUploading(true)
         try {
-            await uploadFile(id, "./" + [...directory, file.name].join("/"), file)
+            await instanceApi.uploadFile(id, "./" + [...directory, file.name].join("/"), file)
             toast.add({
                 type: "success",
                 title: `Upload file ${file.name} successfully.`,
@@ -258,7 +245,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
     }
 
-    const deleteObject = async (name: string, type: string) => {
+    const deleteObject = async (name: string) => {
         if (!name) {
             toast.add({
                 type: "error",
@@ -268,18 +255,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
             return
         }
         try {
-            if (type == "file") {
-                await deleteFile(id, "./" + directory.join("/"), name)
-            } else if (type == "directory") {
-                await deleteDirectory(id, "./" + directory.join("/"), name)
-            } else {
-                toast.add({
-                    type: "error",
-                    title: "Failed to delete object.",
-                    description: `Unknown object type ${type}.`,
-                })
-                return
-            }
+            await instanceApi.deleteObject(id, "./" + directory.join("/"), name)
             toast.add({
                 type: "success",
                 title: `Delete object ${name} successfully.`,
@@ -294,16 +270,11 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
     }
     
-    const copy = (basePath: string, name: string, type: string) => {
+    const copy = (basePath: string, name: string) => {
         setPathToCopy(basePath)
         setFileToCopy(name)
         setPathToMove("")
         setFileToMove("")
-        if (type === "file") {
-            setIsFileCopyOrMove(true)
-        } else {
-            setIsFileCopyOrMove(false)
-        }
         toast.add({
             type: "success",
             title: `Set object ${name} in the clipboard successfully.`,
@@ -311,16 +282,11 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         })
     }
     
-    const move = (basePath: string, name: string, type: string) => {
+    const move = (basePath: string, name: string) => {
         setPathToCopy("")
         setFileToCopy("")
         setPathToMove(basePath)
         setFileToMove(name)
-        if (type === "file") {
-            setIsFileCopyOrMove(true)
-        } else {
-            setIsFileCopyOrMove(false)
-        }
         toast.add({
             type: "success",
             title: `Set object ${name} in the clipboard successfully.`,
@@ -339,17 +305,9 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         try {
             if (fileToCopy) {
-                if (isFileCopyOrMove) {
-                    await copyFile(id, pathToCopy, fileToCopy, "./" + directory.join("/"))
-                } else {
-                    await copyDirectory(id, pathToCopy, fileToCopy, "./" + directory.join("/"))
-                }
+                await instanceApi.copyObject(id, pathToCopy, fileToCopy, "./" + directory.join("/"))
             } else if (fileToMove) {
-                if (isFileCopyOrMove) {
-                    await moveFile(id, pathToMove, fileToMove, "./" + directory.join("/"))
-                } else {
-                    await moveDirectory(id, pathToMove, fileToMove, "./" + directory.join("/"))
-                }
+                await instanceApi.moveObject(id, pathToMove, fileToMove, "./" + directory.join("/"))
             }
             toast.add({
                 type: "success",
@@ -380,25 +338,13 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         setRenaming(true)
         try {
-            if (originType == "file") {
-                await renameFile(id, "./" + directory.join("/"), originName, newName)
-            } else if (originType == "directory") {
-                await renameDirectory(id, "./" + directory.join("/"), originName, newName)
-            } else {
-                toast.add({
-                    type: "error",
-                    title: "Failed to rename object.",
-                    description: `Unknown object type ${originType}.`,
-                })
-                return
-            }
+            await instanceApi.renameObject(id, "./" + directory.join("/"), originName, newName)
             toast.add({
                 type: "success",
                 title: `Rename object ${originName} successfully.`,
             })
             setOpenRename(false)
             setOriginName("")
-            setOriginType("")
             setNewName("")
             await refresh()
         } catch (e) {
@@ -423,7 +369,8 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
         setChangingPermission(true)
         try {
-            await changeObjectPermission(id, "./" + directory.join("/"), changePermissionObject, formatToNumber(objectPermission))
+            await instanceApi.changeObjectPermission(id, "./" + directory.join("/"), changePermissionObject, 
+                formatToNumber(objectPermission))
             toast.add({
                 type: "success",
                 title: `Rename object ${changePermissionObject} successfully.`,
@@ -443,9 +390,8 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
     }
     
-    const openRenameDialog = (name: string, type: string) => {
+    const openRenameDialog = (name: string) => {
         setOriginName(name)
-        setOriginType(type)
         setNewName(name)
         setOpenRename(true)
     }
@@ -678,7 +624,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                                 variant="outline"
                                                 size="icon-sm"
                                                 className="hover:text-primary"
-                                                onClick={() => copy("./" + directory.join("/"), file.name, file.type)}
+                                                onClick={() => copy("./" + directory.join("/"), file.name)}
                                             >
                                                 <PiCopy />
                                             </Button>
@@ -686,7 +632,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                                 variant="outline"
                                                 size="icon-sm"
                                                 className="hover:text-primary"
-                                                onClick={() => move("./" + directory.join("/"), file.name, file.type)}
+                                                onClick={() => move("./" + directory.join("/"), file.name)}
                                             >
                                                 <PiScissors />
                                             </Button>
@@ -694,7 +640,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                                 variant="outline"
                                                 size="icon-sm"
                                                 className="hover:text-primary"
-                                                onClick={() => openRenameDialog(file.name, file.type)}
+                                                onClick={() => openRenameDialog(file.name)}
                                                 disabled={renaming}
                                             >
                                                 {/* Place the dialog outside to prevent opening many dialogs at the same time*/}
@@ -714,7 +660,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                                 variant="outline"
                                                 size="icon-sm"
                                                 className="hover:text-destructive"
-                                                onClick={() => deleteObject(file.name, file.type)}
+                                                onClick={() => deleteObject(file.name)}
                                                 disabled={uploading}
                                             >
                                                 <PiTrash />

@@ -184,7 +184,6 @@ message InstanceIoUploadRequest {
 message InstanceIoDeleteRequest {
   string request_id = 1;
   string instance_id = 2;
-  InstanceIoObjectType type = 3;
   string base_path = 4;
   string name = 5;
 }
@@ -192,7 +191,6 @@ message InstanceIoDeleteRequest {
 message InstanceIoCopyRequest {
   string request_id = 1;
   string instance_id = 2;
-  InstanceIoObjectType type = 3;
   string base_path = 4;
   string name = 5;
   string destination = 6;
@@ -201,7 +199,6 @@ message InstanceIoCopyRequest {
 message InstanceIoMoveRequest {
   string request_id = 1;
   string instance_id = 2;
-  InstanceIoObjectType type = 3;
   string base_path = 4;
   string name = 5;
   string destination = 6;
@@ -210,7 +207,6 @@ message InstanceIoMoveRequest {
 message InstanceIoRenameRequest {
   string request_id = 1;
   string instance_id = 2;
-  InstanceIoObjectType type = 3;
   string base_path = 4;
   string name = 5;
   string new_name = 6;

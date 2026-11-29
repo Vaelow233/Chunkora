@@ -56,17 +56,17 @@ public class CopyRequestHandler : IRequestHandler<InstanceIoCopyResponse>
                 return;
             }
 
-            if (Request.Type == InstanceIoObjectType.File)
-            {
-                File.Copy(from, to);
-            } 
-            else if (Request.Type == InstanceIoObjectType.Directory)
+            if (Directory.Exists(from))
             {
                 CopyDirectory(from, to);
             }
+            else if (File.Exists(from))
+            {
+                File.Copy(from, to);
+            }
             else
             {
-                throw new ArgumentException("Invalid object type");
+                throw new ArgumentException("Invalid source path");
             }
             var finishedMessage = new InstanceIoCopyResponse
             {

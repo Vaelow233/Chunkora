@@ -168,58 +168,30 @@ export async function uploadFile(id: string, path: string, file: File) {
     return (body as ApiSuccess<void>).data;
 }
 
-export function deleteFile(id: string, basePath: string, name: string) {
+export function deleteObject(id: string, basePath: string, name: string) {
     const params = new URLSearchParams({ "basePath": basePath, "name": name })
-    return api<void>(`/instances/${id}/files/delete?${params}`, {
+    return api<void>(`/instances/${id}/objects/delete?${params}`, {
         method: "DELETE"
     })
 }
 
-export function deleteDirectory(id: string, basePath: string, name: string) {
-    const params = new URLSearchParams({ "basePath": basePath, "name": name })
-    return api<void>(`/instances/${id}/directories/delete?${params}`, {
-        method: "DELETE"
-    })
-}
-
-export function copyFile(id: string, basePath: string, name: string, destination: string) {
+export function copyObject(id: string, basePath: string, name: string, destination: string) {
     const params = new URLSearchParams({ "basePath": basePath, "name": name, "destination": destination })
-    return api<void>(`/instances/${id}/files/copy?${params}`, {
+    return api<void>(`/instances/${id}/objects/copy?${params}`, {
         method: "POST"
     })
 }
 
-export function copyDirectory(id: string, basePath: string, name: string, destination: string) {
+export function moveObject(id: string, basePath: string, name: string, destination: string) {
     const params = new URLSearchParams({ "basePath": basePath, "name": name, "destination": destination })
-    return api<void>(`/instances/${id}/directories/copy?${params}`, {
+    return api<void>(`/instances/${id}/objects/move?${params}`, {
         method: "POST"
     })
 }
 
-export function moveFile(id: string, basePath: string, name: string, destination: string) {
-    const params = new URLSearchParams({ "basePath": basePath, "name": name, "destination": destination })
-    return api<void>(`/instances/${id}/files/move?${params}`, {
-        method: "POST"
-    })
-}
-
-export function moveDirectory(id: string, basePath: string, name: string, destination: string) {
-    const params = new URLSearchParams({ "basePath": basePath, "name": name, "destination": destination })
-    return api<void>(`/instances/${id}/directories/move?${params}`, {
-        method: "POST"
-    })
-}
-
-export function renameFile(id: string, basePath: string, name: string, newName: string) {
+export function renameObject(id: string, basePath: string, name: string, newName: string) {
     const params = new URLSearchParams({ "basePath": basePath, "name": name, "newName": newName })
-    return api<void>(`/instances/${id}/files/rename?${params}`, {
-        method: "POST"
-    })
-}
-
-export function renameDirectory(id: string, basePath: string, name: string, newName: string) {
-    const params = new URLSearchParams({ "basePath": basePath, "name": name, "newName": newName })
-    return api<void>(`/instances/${id}/directories/rename?${params}`, {
+    return api<void>(`/instances/${id}/objects/rename?${params}`, {
         method: "POST"
     })
 }

@@ -154,59 +154,31 @@ public class InstanceController(ILogger<RoleController> logger, InstanceService 
         return HandleResult(result);
     }
     
-    [HttpDelete("{id:guid}/files/delete")]
-    public async Task<ActionResult<Result>> DeleteFile(Guid id, string basePath, string name)
+    [HttpDelete("{id:guid}/objects/delete")]
+    public async Task<ActionResult<Result>> DeleteObject(Guid id, string basePath, string name)
     {
-        var result = await instanceService.DeleteFileAsync(id, basePath, name);
+        var result = await instanceService.DeleteObjectAsync(id, basePath, name);
         return HandleResult(result);
     }
     
-    [HttpDelete("{id:guid}/directories/delete")]
-    public async Task<ActionResult<Result>> DeleteDirectory(Guid id, string basePath, string name)
+    [HttpPost("{id:guid}/objects/copy")]
+    public async Task<ActionResult<Result>> CopyObject(Guid id, string basePath, string name, string destination)
     {
-        var result = await instanceService.DeleteDirectoryAsync(id, basePath, name);
+        var result = await instanceService.CopyObjectAsync(id, basePath, name, destination);
         return HandleResult(result);
     }
     
-    [HttpPost("{id:guid}/files/copy")]
-    public async Task<ActionResult<Result>> CopyFile(Guid id, string basePath, string name, string destination)
+    [HttpPost("{id:guid}/objects/move")]
+    public async Task<ActionResult<Result>> MoveObject(Guid id, string basePath, string name, string destination)
     {
-        var result = await instanceService.CopyFileAsync(id, basePath, name, destination);
+        var result = await instanceService.MoveObjectAsync(id, basePath, name, destination);
         return HandleResult(result);
     }
     
-    [HttpPost("{id:guid}/directories/copy")]
-    public async Task<ActionResult<Result>> CopyDirectory(Guid id, string basePath, string name, string destination)
+    [HttpPost("{id:guid}/objects/rename")]
+    public async Task<ActionResult<Result>> RenameObject(Guid id, string basePath, string name, string newName)
     {
-        var result = await instanceService.CopyDirectoryAsync(id, basePath, name, destination);
-        return HandleResult(result);
-    }
-    
-    [HttpPost("{id:guid}/files/move")]
-    public async Task<ActionResult<Result>> MoveFile(Guid id, string basePath, string name, string destination)
-    {
-        var result = await instanceService.MoveFileAsync(id, basePath, name, destination);
-        return HandleResult(result);
-    }
-    
-    [HttpPost("{id:guid}/directories/move")]
-    public async Task<ActionResult<Result>> MoveDirectory(Guid id, string basePath, string name, string destination)
-    {
-        var result = await instanceService.MoveDirectoryAsync(id, basePath, name, destination);
-        return HandleResult(result);
-    }
-    
-    [HttpPost("{id:guid}/files/rename")]
-    public async Task<ActionResult<Result>> RenameFile(Guid id, string basePath, string name, string newName)
-    {
-        var result = await instanceService.RenameFileAsync(id, basePath, name, newName);
-        return HandleResult(result);
-    }
-    
-    [HttpPost("{id:guid}/directories/rename")]
-    public async Task<ActionResult<Result>> RenameDirectory(Guid id, string basePath, string name, string newName)
-    {
-        var result = await instanceService.RenameDirectoryAsync(id, basePath, name, newName);
+        var result = await instanceService.RenameObjectAsync(id, basePath, name, newName);
         return HandleResult(result);
     }
     

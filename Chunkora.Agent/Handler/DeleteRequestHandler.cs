@@ -53,19 +53,8 @@ public class DeleteRequestHandler : IRequestHandler<InstanceIoDeleteResponse>
                 await WriteResponse(message);
                 return;
             }
-            if (Request.Type == InstanceIoObjectType.File)
-            {
-                FileInfo fileInfo = new(finalPath);
-                if (fileInfo.Exists)
-                {
-                    fileInfo.Delete();
-                }
-                var message = new InstanceIoDeleteResponse
-                {
-                    Code = InstanceIoResult.Success
-                };
-                await WriteResponse(message);
-            } else if (Request.Type == InstanceIoObjectType.Directory)
+            
+            if (Directory.Exists(finalPath))
             {
                 DirectoryInfo dirInfo = new(finalPath);
                 if (dirInfo.Exists)
@@ -78,9 +67,22 @@ public class DeleteRequestHandler : IRequestHandler<InstanceIoDeleteResponse>
                 };
                 await WriteResponse(message);
             }
+            else if (File.Exists(finalPath))
+            {
+                FileInfo fileInfo = new(finalPath);
+                if (fileInfo.Exists)
+                {
+                    fileInfo.Delete();
+                }
+                var message = new InstanceIoDeleteResponse
+                {
+                    Code = InstanceIoResult.Success
+                };
+                await WriteResponse(message);
+            }
             else
             {
-                throw new ArgumentException("Invalid object type");
+                throw new ArgumentException("Invalid source path");
             }
         }
         catch (Exception exception)

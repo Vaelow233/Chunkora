@@ -360,154 +360,78 @@ public class InstanceService(
         return Result.Success();
     }
     
-    public async Task<Result> DeleteFileAsync(Guid id, string basePath, string name)
+    public async Task<Result> DeleteObjectAsync(Guid id, string basePath, string name)
     {
         var instance = await dbContext.Instances.FindAsync(id);
         if (instance == null)
         {
             return Result.Failure(InstanceErrors.NotFound);
         }
-        if (!currentUser.HasPermission($"instance.{id}.files.delete"))
+        if (!currentUser.HasPermission($"instance.{id}.objects.delete"))
         {
             return Result.Failure(UserErrors.NoPermission);
         }
-        var result = await ioManager.DeleteObjectAsync(instance, basePath, name, InstanceIoObjectType.File);
+        var result = await ioManager.DeleteObjectAsync(instance, basePath, name);
         if (result.HasError)
         {
-            return Result.Failure(InstanceErrors.FailedToDeleteFile(result.Error));
+            return Result.Failure(InstanceErrors.FailedToDeleteObject(result.Error));
         }
         return Result.Success();
     }
     
-    public async Task<Result> DeleteDirectoryAsync(Guid id, string basePath, string name)
+    public async Task<Result> CopyObjectAsync(Guid id, string basePath, string name, string destination)
     {
         var instance = await dbContext.Instances.FindAsync(id);
         if (instance == null)
         {
             return Result.Failure(InstanceErrors.NotFound);
         }
-        if (!currentUser.HasPermission($"instance.{id}.directories.delete"))
+        if (!currentUser.HasPermission($"instance.{id}.objects.copy"))
         {
             return Result.Failure(UserErrors.NoPermission);
         }
-        var result = await ioManager.DeleteObjectAsync(instance, basePath, name, InstanceIoObjectType.Directory);
+        var result = await ioManager.CopyObjectAsync(instance, basePath, name, destination);
         if (result.HasError)
         {
-            return Result.Failure(InstanceErrors.FailedToDeleteDirectory(result.Error));
+            return Result.Failure(InstanceErrors.FailedToCopyObject(result.Error));
         }
         return Result.Success();
     }
     
-    public async Task<Result> CopyFileAsync(Guid id, string basePath, string name, string destination)
+    public async Task<Result> MoveObjectAsync(Guid id, string basePath, string name, string destination)
     {
         var instance = await dbContext.Instances.FindAsync(id);
         if (instance == null)
         {
             return Result.Failure(InstanceErrors.NotFound);
         }
-        if (!currentUser.HasPermission($"instance.{id}.files.copy"))
+        if (!currentUser.HasPermission($"instance.{id}.objects.move"))
         {
             return Result.Failure(UserErrors.NoPermission);
         }
-        var result = await ioManager.CopyObjectAsync(instance, basePath, name, destination, InstanceIoObjectType.File);
+        var result = await ioManager.MoveObjectAsync(instance, basePath, name, destination);
         if (result.HasError)
         {
-            return Result.Failure(InstanceErrors.FailedToCopyFile(result.Error));
+            return Result.Failure(InstanceErrors.FailedToMoveObject(result.Error));
         }
         return Result.Success();
     }
     
-    public async Task<Result> CopyDirectoryAsync(Guid id, string basePath, string name, string destination)
+    public async Task<Result> RenameObjectAsync(Guid id, string basePath, string name, string newName)
     {
         var instance = await dbContext.Instances.FindAsync(id);
         if (instance == null)
         {
             return Result.Failure(InstanceErrors.NotFound);
         }
-        if (!currentUser.HasPermission($"instance.{id}.directories.copy"))
+        if (!currentUser.HasPermission($"instance.{id}.objects.rename"))
         {
             return Result.Failure(UserErrors.NoPermission);
         }
-        var result = await ioManager.CopyObjectAsync(instance, basePath, name, destination, InstanceIoObjectType.Directory);
+        var result = await ioManager.RenameObjectAsync(instance, basePath, name, newName);
         if (result.HasError)
         {
-            return Result.Failure(InstanceErrors.FailedToCopyFile(result.Error));
-        }
-        return Result.Success();
-    }
-    
-    public async Task<Result> MoveFileAsync(Guid id, string basePath, string name, string destination)
-    {
-        var instance = await dbContext.Instances.FindAsync(id);
-        if (instance == null)
-        {
-            return Result.Failure(InstanceErrors.NotFound);
-        }
-        if (!currentUser.HasPermission($"instance.{id}.files.move"))
-        {
-            return Result.Failure(UserErrors.NoPermission);
-        }
-        var result = await ioManager.MoveObjectAsync(instance, basePath, name, destination, InstanceIoObjectType.File);
-        if (result.HasError)
-        {
-            return Result.Failure(InstanceErrors.FailedToMoveFile(result.Error));
-        }
-        return Result.Success();
-    }
-    
-    public async Task<Result> MoveDirectoryAsync(Guid id, string basePath, string name, string destination)
-    {
-        var instance = await dbContext.Instances.FindAsync(id);
-        if (instance == null)
-        {
-            return Result.Failure(InstanceErrors.NotFound);
-        }
-        if (!currentUser.HasPermission($"instance.{id}.directories.move"))
-        {
-            return Result.Failure(UserErrors.NoPermission);
-        }
-        var result = await ioManager.MoveObjectAsync(instance, basePath, name, destination, InstanceIoObjectType.Directory);
-        if (result.HasError)
-        {
-            return Result.Failure(InstanceErrors.FailedToMoveFile(result.Error));
-        }
-        return Result.Success();
-    }
-    
-    public async Task<Result> RenameFileAsync(Guid id, string basePath, string name, string newName)
-    {
-        var instance = await dbContext.Instances.FindAsync(id);
-        if (instance == null)
-        {
-            return Result.Failure(InstanceErrors.NotFound);
-        }
-        if (!currentUser.HasPermission($"instance.{id}.files.rename"))
-        {
-            return Result.Failure(UserErrors.NoPermission);
-        }
-        var result = await ioManager.RenameObjectAsync(instance, basePath, name, newName, InstanceIoObjectType.File);
-        if (result.HasError)
-        {
-            return Result.Failure(InstanceErrors.FailedToRenameFile(result.Error));
-        }
-        return Result.Success();
-    }
-    
-    public async Task<Result> RenameDirectoryAsync(Guid id, string basePath, string name, string newName)
-    {
-        var instance = await dbContext.Instances.FindAsync(id);
-        if (instance == null)
-        {
-            return Result.Failure(InstanceErrors.NotFound);
-        }
-        if (!currentUser.HasPermission($"instance.{id}.directories.rename"))
-        {
-            return Result.Failure(UserErrors.NoPermission);
-        }
-        var result = await ioManager.RenameObjectAsync(instance, basePath, name, newName, InstanceIoObjectType.Directory);
-        if (result.HasError)
-        {
-            return Result.Failure(InstanceErrors.FailedToRenameFile(result.Error));
+            return Result.Failure(InstanceErrors.FailedToRenameObject(result.Error));
         }
         return Result.Success();
     }

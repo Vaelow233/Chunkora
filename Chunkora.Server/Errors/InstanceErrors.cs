@@ -31,19 +31,16 @@ public static class InstanceErrors
     public static readonly Error UnknownContentLength =
         new(41007, "instance.io.unknown_content_length", "Unknown content length");
     
-    public static Error FailedToDeleteFile(string detail = "") => 
-        new(41008, "instance.io.failed_to_delete_file", $"Failed to delete file: {detail}");
+    public static Error FailedToDeleteObject(string detail = "") => 
+        new(41008, "instance.io.failed_to_delete", $"Failed to delete: {detail}");
     
-    public static Error FailedToDeleteDirectory(string detail = "") => 
-        new(41009, "instance.io.failed_to_delete_directory", $"Failed to delete directory: {detail}");
-    
-    public static Error FailedToCopyFile(string detail = "") => 
+    public static Error FailedToCopyObject(string detail = "") => 
         new(41010, "instance.io.failed_to_copy", $"Failed to copy: {detail}");
     
-    public static Error FailedToMoveFile(string detail = "") => 
+    public static Error FailedToMoveObject(string detail = "") => 
         new(41011, "instance.io.failed_to_move", $"Failed to move: {detail}");
     
-    public static Error FailedToRenameFile(string detail = "") => 
+    public static Error FailedToRenameObject(string detail = "") => 
         new(41012, "instance.io.failed_to_rename", $"Failed to rename: {detail}");
     
     public static Error FailedToChangeObjectPermission(string detail = "") => 
