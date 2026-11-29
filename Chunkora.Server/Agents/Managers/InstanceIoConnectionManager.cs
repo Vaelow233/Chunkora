@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Chunkora.Contracts.Agent.V1;
+using Chunkora.Server.Agents.Actions;
 using Chunkora.Server.Agents.Models;
 using Google.Protobuf;
 using Instance = Chunkora.Server.Models.Instance;
@@ -176,77 +177,22 @@ public class InstanceIoConnectionManager
     public async Task<InstanceIoDirectoryResponse> ListDirectoryAsync(Instance instance, string path, 
         int limit, int offset, CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoDirectoryResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new ListObjectsAction(path, limit, offset)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                DirectoryRequest = new InstanceIoDirectoryRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    Limit = limit,
-                    Offset = offset,
-                    Path = path
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoDirectoryResponse>)action).ActionAsync(cancellationToken);
     }
 
     public async Task<InstanceIoFileResponse> ReadFileAsync(Instance instance, string path, CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoFileResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new ReadFileAction(path)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                FileRequest = new InstanceIoFileRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    Splitting = false,
-                    Path = path
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoFileResponse>)action).ActionAsync(cancellationToken);
     }
 
     public async IAsyncEnumerable<byte[]> ReadSplittingFileAsync(Instance instance, string path,
@@ -295,78 +241,23 @@ public class InstanceIoConnectionManager
     public async Task<InstanceIoLogResponse> GetLogsAsync(Instance instance, int limit, int offset, 
         CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoLogResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new GetLogsAction(limit, offset)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                LogRequest = new InstanceIoLogRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    Limit = limit,
-                    Offset = offset
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoLogResponse>)action).ActionAsync(cancellationToken);
     }
     
     public async Task<InstanceIoNewObjectResponse> CreateNewObjectAsync(Instance instance, string basePath, string name, 
         InstanceIoObjectType type, CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoNewObjectResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new CreateObjectAction(basePath, name, type)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                NewObjectRequest = new InstanceIoNewObjectRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    Type = type,
-                    BasePath = basePath,
-                    Name = name
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoNewObjectResponse>)action).ActionAsync(cancellationToken);
     }
 
     public async Task<InstanceIoUploadResponse> UploadFileAsync(Instance instance, string path, Stream stream,
@@ -436,194 +327,72 @@ public class InstanceIoConnectionManager
     public async Task<InstanceIoDeleteResponse> DeleteObjectAsync(Instance instance, string basePath, string name, 
         CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoDeleteResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new DeleteObjectAction(basePath, name)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                DeleteRequest = new InstanceIoDeleteRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    BasePath = basePath,
-                    Name = name
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoDeleteResponse>)action).ActionAsync(cancellationToken);
     }
     
     public async Task<InstanceIoCopyResponse> CopyObjectAsync(Instance instance, string basePath, string name, string destination, 
         CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoCopyResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new CopyObjectAction(basePath, name, destination)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                CopyRequest = new InstanceIoCopyRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    BasePath = basePath,
-                    Name = name,
-                    Destination = destination
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoCopyResponse>)action).ActionAsync(cancellationToken);
     }
     
     public async Task<InstanceIoMoveResponse> MoveObjectAsync(Instance instance, string basePath, string name, string destination, 
         CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoMoveResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new MoveObjectAction(basePath, name, destination)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                MoveRequest = new InstanceIoMoveRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    BasePath = basePath,
-                    Name = name,
-                    Destination = destination
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoMoveResponse>)action).ActionAsync(cancellationToken);
     }
     
     public async Task<InstanceIoRenameResponse> RenameObjectAsync(Instance instance, string basePath, string name, string newName, 
         CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoRenameResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new RenameObjectAction(basePath, name, newName)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                RenameRequest = new InstanceIoRenameRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    BasePath = basePath,
-                    Name = name,
-                    NewName = newName
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoRenameResponse>)action).ActionAsync(cancellationToken);
     }
     
     public async Task<InstanceIoChangePermissionResponse> ChangeObjectPermissionAsync(Instance instance, string basePath, 
         string name, uint permission, CancellationToken cancellationToken = default)
     {
-        var requestId = Guid.NewGuid().ToString("N");
-        var pending = new PendingRequest<InstanceIoChangePermissionResponse>();
-        _pendingRequests[requestId] = pending;
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
-        try
+        var action = new ChangeObjectPermissionAction(basePath, name, permission)
         {
-            var message = new ServerInstanceIoMessage
-            {
-                ChangePermissionRequest = new InstanceIoChangePermissionRequest
-                {
-                    RequestId = requestId,
-                    InstanceId = instance.Id.ToString("N"),
-                    BasePath = basePath,
-                    Name = name,
-                    Permission = permission
-                }
-            };
-            _connections.TryGetValue(instance.NodeId, out var instanceService);
-            if (instanceService != null)
-            {
-                await instanceService.WriteAsync(message);
-            }
-            else
-            {
-                throw new InvalidOperationException("Instance agent service not found");
-            }
-            return await pending.Task.WaitAsync(timeoutCts.Token);
-        }
-        finally
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            pending.TrySetCanceled();
-        }
+            Instance = instance,
+            Manager = this
+        };
+        return await ((IAgentAction<InstanceIoChangePermissionResponse>)action).ActionAsync(cancellationToken);
+    }
+    
+    // Common methods
+    public void AddPendingRequest(string requestId, IPendingRequest request)
+    {
+        _pendingRequests[requestId] = request;
+    }
+
+    public void TryRemovePendingRequest(string requestId)
+    {
+        _pendingRequests.TryRemove(requestId, out _);
+    }
+
+    public InstanceIoService? TryGetService(Guid nodeId)
+    {
+        _connections.TryGetValue(nodeId, out var instanceService);
+        return instanceService;
     }
 }
