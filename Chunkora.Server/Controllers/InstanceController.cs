@@ -210,6 +210,13 @@ public class InstanceController(ILogger<RoleController> logger, InstanceService 
         return HandleResult(result);
     }
     
+    [HttpPost("{id:guid}/objects/permission/change")]
+    public async Task<ActionResult<Result>> ChangeObjectPermission(Guid id, string basePath, string name, uint permission)
+    {
+        var result = await instanceService.ChangeObjectPermissionAsync(id, basePath, name, permission);
+        return HandleResult(result);
+    }
+    
     private ActionResult<Result<T>> HandleResult<T>(Result<T> result)
     {
         return result.Error?.Identifier switch

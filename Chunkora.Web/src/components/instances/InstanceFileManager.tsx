@@ -6,7 +6,7 @@ import {
     PiFileArrowUp,
     PiFilePlus,
     PiFolder,
-    PiFolderPlus, PiNotePencil, PiPencil, PiScissors,
+    PiFolderPlus, PiKey, PiNotePencil, PiPencil, PiScissors,
     PiTrash
 } from "react-icons/pi";
 import {useEffect, useRef, useState} from "react";
@@ -20,6 +20,7 @@ import {
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "@/components/ui/toast.tsx";
 import {
+    changeObjectPermission,
     copyDirectory,
     copyFile,
     createNewDirectory,
@@ -44,6 +45,8 @@ import {Field, FieldGroup, FieldLabel} from "@/components/ui/field.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {InstanceFileEditor} from "@/components/instances/InstanceFileEditor.tsx";
 import {useFileManagerStore} from "@/stores/file-manager.ts";
+import {FilePermissionCheckbox} from "@/components/instances/FilePermissionCheckbox.tsx";
+import {formatToNumber} from "@/utils/file-permission.ts";
 
 interface InstanceFileManagerProps {
     id: string
@@ -97,6 +100,11 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     const [editing, setEditing] = useState(false)
     const [editingDirectory, setEditingDirectory] = useState<string[]>([])
     const [editingName, setEditingName] = useState("")
+    
+    const [openChangePermission, setOpenChangePermission] = useState(false)
+    const [changePermissionObject, setChangePermissionObject] = useState("")
+    const [objectPermission, setObjectPermission] = useState("")
+    const [changingPermission, setChangingPermission] = useState(false)
 
     const filesQuery = useQuery({
         queryKey: ["instance", id, "files", directory, page],
@@ -404,11 +412,48 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
     }
     
+    const changePermission = async () => {
+        if (!changePermissionObject || !objectPermission) {
+            toast.add({
+                type: "error",
+                title: "Failed to change permission of the object.",
+                description: "The name and permission of the object should be non-empty.",
+            })
+            return
+        }
+        setChangingPermission(true)
+        try {
+            await changeObjectPermission(id, "./" + directory.join("/"), changePermissionObject, formatToNumber(objectPermission))
+            toast.add({
+                type: "success",
+                title: `Rename object ${changePermissionObject} successfully.`,
+            })
+            setOpenChangePermission(false)
+            setChangePermissionObject("")
+            setObjectPermission("")
+            await refresh()
+        } catch (e) {
+            toast.add({
+                type: "error",
+                title: "Failed to change permission of the object.",
+                description: (e instanceof Error ? e.message : String(e)),
+            })
+        } finally {
+            setChangingPermission(false)
+        }
+    }
+    
     const openRenameDialog = (name: string, type: string) => {
         setOriginName(name)
         setOriginType(type)
         setNewName(name)
         setOpenRename(true)
+    }
+    
+    const openChangePermissionDialog = (name: string, permission: string) => {
+        setChangePermissionObject(name)
+        setObjectPermission(permission)
+        setOpenChangePermission(true)
     }
     
     const edit = (name: string) => {
@@ -658,6 +703,16 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                             <Button
                                                 variant="outline"
                                                 size="icon-sm"
+                                                className="hover:text-primary"
+                                                onClick={() => openChangePermissionDialog(file.name, file.permission)}
+                                                disabled={renaming}
+                                            >
+                                                {/* Place the dialog outside to prevent opening many dialogs at the same time*/}
+                                                <PiKey />
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="icon-sm"
                                                 className="hover:text-destructive"
                                                 onClick={() => deleteObject(file.name, file.type)}
                                                 disabled={uploading}
@@ -704,6 +759,27 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                             disabled={renaming}
                         >
                             Rename
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={openChangePermission} onOpenChange={setOpenChangePermission}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Change Permission</DialogTitle>
+                    </DialogHeader>
+                    <FilePermissionCheckbox 
+                        permission={objectPermission} 
+                        updateCallback={(perm) => setObjectPermission(perm)} 
+                    />
+                    <DialogFooter>
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                        <Button
+                            type="submit"
+                            onClick={changePermission}
+                            disabled={changingPermission || objectPermission.length < 10}
+                        >
+                            Change
                         </Button>
                     </DialogFooter>
                 </DialogContent>

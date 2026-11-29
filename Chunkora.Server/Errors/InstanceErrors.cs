@@ -45,6 +45,9 @@ public static class InstanceErrors
     
     public static Error FailedToRenameFile(string detail = "") => 
         new(41012, "instance.io.failed_to_rename", $"Failed to rename: {detail}");
+    
+    public static Error FailedToChangeObjectPermission(string detail = "") => 
+        new(41013, "instance.io.failed_to_change_permission", $"Failed to change permission: {detail}");
 
     public static Error InvalidDockerArguments =
         new(42001, "instance.docker.invalid_arguments", 

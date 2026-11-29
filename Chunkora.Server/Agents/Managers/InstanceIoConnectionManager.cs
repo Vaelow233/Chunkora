@@ -160,6 +160,16 @@ public class InstanceIoConnectionManager
             }
             pendingRequest.TrySetResult(message.RenameResponse);
         }
+
+        if (message.ChangePermissionResponse != null)
+        {
+            _pendingRequests.TryGetValue(message.ChangePermissionResponse.RequestId, out var pendingRequest);
+            if (pendingRequest == null)
+            {
+                return;
+            }
+            pendingRequest.TrySetResult(message.ChangePermissionResponse);
+        }
     }
     
     // Server service side methods
@@ -562,6 +572,45 @@ public class InstanceIoConnectionManager
                     BasePath = basePath,
                     Name = name,
                     NewName = newName
+                }
+            };
+            _connections.TryGetValue(instance.NodeId, out var instanceService);
+            if (instanceService != null)
+            {
+                await instanceService.WriteAsync(message);
+            }
+            else
+            {
+                throw new InvalidOperationException("Instance agent service not found");
+            }
+            return await pending.Task.WaitAsync(timeoutCts.Token);
+        }
+        finally
+        {
+            _pendingRequests.TryRemove(requestId, out _);
+            pending.TrySetCanceled();
+        }
+    }
+    
+    public async Task<InstanceIoChangePermissionResponse> ChangeObjectPermissionAsync(Instance instance, string basePath, 
+        string name, uint permission, CancellationToken cancellationToken = default)
+    {
+        var requestId = Guid.NewGuid().ToString("N");
+        var pending = new PendingRequest<InstanceIoChangePermissionResponse>();
+        _pendingRequests[requestId] = pending;
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
+        try
+        {
+            var message = new ServerInstanceIoMessage
+            {
+                ChangePermissionRequest = new InstanceIoChangePermissionRequest
+                {
+                    RequestId = requestId,
+                    InstanceId = instance.Id.ToString("N"),
+                    BasePath = basePath,
+                    Name = name,
+                    Permission = permission
                 }
             };
             _connections.TryGetValue(instance.NodeId, out var instanceService);

@@ -511,4 +511,23 @@ public class InstanceService(
         }
         return Result.Success();
     }
+    
+    public async Task<Result> ChangeObjectPermissionAsync(Guid id, string basePath, string name, uint permission)
+    {
+        var instance = await dbContext.Instances.FindAsync(id);
+        if (instance == null)
+        {
+            return Result.Failure(InstanceErrors.NotFound);
+        }
+        if (!currentUser.HasPermission($"instance.{id}.objects.permission.change"))
+        {
+            return Result.Failure(UserErrors.NoPermission);
+        }
+        var result = await ioManager.ChangeObjectPermissionAsync(instance, basePath, name, permission);
+        if (result.HasError)
+        {
+            return Result.Failure(InstanceErrors.FailedToChangeObjectPermission(result.Error));
+        }
+        return Result.Success();
+    }
 }

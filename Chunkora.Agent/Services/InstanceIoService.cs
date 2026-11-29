@@ -154,6 +154,19 @@ public class InstanceIoService(
                 };
                 _ = ((IRequestHandler<InstanceIoRenameResponse>) handler).Handle(initialized);
             }
+            
+            // Change permission request
+            if (serverMessage.ChangePermissionRequest != null)
+            {
+                var handler = new ChangePermissionRequestHandler
+                {
+                    InstanceService = instanceService,
+                    Writer = call.RequestStream,
+                    WriteLock = _writeLock,
+                    Request = serverMessage.ChangePermissionRequest
+                };
+                _ = ((IRequestHandler<InstanceIoChangePermissionResponse>) handler).Handle(initialized);
+            }
         }
     }
 }

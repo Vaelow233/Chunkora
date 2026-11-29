@@ -230,3 +230,10 @@ export function updateInstanceDockerConfig(data: UpdateInstanceDockerConfigReque
         body: JSON.stringify(data),
     })
 }
+
+export function changeObjectPermission(id: string, basePath: string, name: string, permission: number) {
+    const params = new URLSearchParams({ "basePath": basePath, "name": name, "permission": permission.toString() })
+    return api<void>(`/instances/${id}/objects/permission/change?${params}`, {
+        method: "POST"
+    })
+}

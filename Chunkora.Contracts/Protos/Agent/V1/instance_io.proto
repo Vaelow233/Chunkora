@@ -115,6 +115,13 @@ message InstanceIoRenameResponse {
   optional string error = 4;
 }
 
+message InstanceIoChangePermissionResponse {
+  string request_id = 1;
+  string instance_id = 2;
+  InstanceIoResult code = 3;
+  optional string error = 4;
+}
+
 message AgentInstanceIoMessage {
   oneof payload {
     InstanceIoStreamPing ping = 1;
@@ -127,6 +134,7 @@ message AgentInstanceIoMessage {
     InstanceIoCopyResponse copy_response = 8;
     InstanceIoMoveResponse move_response = 9;
     InstanceIoRenameResponse rename_response = 10;
+    InstanceIoChangePermissionResponse change_permission_response = 11;
   }
 }
 
@@ -208,6 +216,14 @@ message InstanceIoRenameRequest {
   string new_name = 6;
 }
 
+message InstanceIoChangePermissionRequest {
+  string request_id = 1;
+  string instance_id = 2;
+  string base_path = 3;
+  string name = 4;
+  uint32 permission = 5;
+}
+
 message ServerInstanceIoMessage {
   oneof payload {
     InstanceIoStreamPong pong = 1;
@@ -220,5 +236,6 @@ message ServerInstanceIoMessage {
     InstanceIoCopyRequest copy_request = 8;
     InstanceIoMoveRequest move_request = 9;
     InstanceIoRenameRequest rename_request = 10;
+    InstanceIoChangePermissionRequest change_permission_request = 11;
   }
 }
