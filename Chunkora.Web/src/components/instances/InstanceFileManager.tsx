@@ -1,13 +1,11 @@
 ﻿import {Card, CardContent} from "@/components/ui/card.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {
-    PiArrowCounterClockwise, PiCaretLeft, PiCaretRight, PiClipboard, PiCopy, PiDownload,
-    PiFile,
+    PiArrowCounterClockwise, PiCaretLeft, PiCaretRight, PiClipboard, PiFile,
     PiFileArrowUp,
     PiFilePlus,
     PiFolder,
-    PiFolderPlus, PiKey, PiNotePencil, PiPencil, PiScissors,
-    PiTrash
+    PiFolderPlus
 } from "react-icons/pi";
 import {useEffect, useRef, useState} from "react";
 import {
@@ -34,8 +32,7 @@ import {Field, FieldGroup, FieldLabel} from "@/components/ui/field.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {InstanceFileEditor} from "@/components/instances/InstanceFileEditor.tsx";
 import {useFileManagerStore} from "@/stores/file-manager.ts";
-import {FilePermissionCheckbox} from "@/components/instances/FilePermissionCheckbox.tsx";
-import {formatToNumber} from "@/utils/file-permission.ts";
+import {InstanceFileOperationBar} from "@/components/instances/InstanceFileOperationBar.tsx";
 
 interface InstanceFileManagerProps {
     id: string
@@ -74,11 +71,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     const [creatingDir, setCreatingDir] = useState(false)
     const inputRef = useRef<HTMLInputElement>(null)
     const [uploading, setUploading] = useState(false)
-    const [openRename, setOpenRename] = useState(false)
-    const [originName, setOriginName] = useState("")
-    const [newName, setNewName] = useState("")
-    const [renaming, setRenaming] = useState(false)
-    
+
     const [pathToCopy, setPathToCopy] = useState("")
     const [fileToCopy, setFileToCopy] = useState("")
     const [pathToMove, setPathToMove] = useState("")
@@ -87,11 +80,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
     const [editing, setEditing] = useState(false)
     const [editingDirectory, setEditingDirectory] = useState<string[]>([])
     const [editingName, setEditingName] = useState("")
-    
-    const [openChangePermission, setOpenChangePermission] = useState(false)
-    const [changePermissionObject, setChangePermissionObject] = useState("")
-    const [objectPermission, setObjectPermission] = useState("")
-    const [changingPermission, setChangingPermission] = useState(false)
 
     const filesQuery = useQuery({
         queryKey: ["instance", id, "files", directory, page],
@@ -245,31 +233,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
         }
     }
 
-    const deleteObject = async (name: string) => {
-        if (!name) {
-            toast.add({
-                type: "error",
-                title: "Failed to delete object.",
-                description: "The name of the object should be non-empty.",
-            })
-            return
-        }
-        try {
-            await instanceApi.deleteObject(id, "./" + directory.join("/"), name)
-            toast.add({
-                type: "success",
-                title: `Delete object ${name} successfully.`,
-            })
-            await refresh()
-        } catch (e) {
-            toast.add({
-                type: "error",
-                title: "Failed to delete object.",
-                description: (e instanceof Error ? e.message : String(e)),
-            })
-        }
-    }
-    
     const copy = (basePath: string, name: string) => {
         setPathToCopy(basePath)
         setFileToCopy(name)
@@ -281,7 +244,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
             description: `Change to the target directory and press the "Paste" button above to complete copying.`,
         })
     }
-    
+
     const move = (basePath: string, name: string) => {
         setPathToCopy("")
         setFileToCopy("")
@@ -325,81 +288,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                 description: (e instanceof Error ? e.message : String(e)),
             })
         }
-    }
-
-    const rename = async () => {
-        if (!originName || !newName || originName === newName) {
-            toast.add({
-                type: "error",
-                title: "Failed to rename object.",
-                description: "The old name and new name of the object should be non-empty and different.",
-            })
-            return
-        }
-        setRenaming(true)
-        try {
-            await instanceApi.renameObject(id, "./" + directory.join("/"), originName, newName)
-            toast.add({
-                type: "success",
-                title: `Rename object ${originName} successfully.`,
-            })
-            setOpenRename(false)
-            setOriginName("")
-            setNewName("")
-            await refresh()
-        } catch (e) {
-            toast.add({
-                type: "error",
-                title: "Failed to rename object.",
-                description: (e instanceof Error ? e.message : String(e)),
-            })
-        } finally {
-            setRenaming(false)
-        }
-    }
-    
-    const changePermission = async () => {
-        if (!changePermissionObject || !objectPermission) {
-            toast.add({
-                type: "error",
-                title: "Failed to change permission of the object.",
-                description: "The name and permission of the object should be non-empty.",
-            })
-            return
-        }
-        setChangingPermission(true)
-        try {
-            await instanceApi.changeObjectPermission(id, "./" + directory.join("/"), changePermissionObject, 
-                formatToNumber(objectPermission))
-            toast.add({
-                type: "success",
-                title: `Rename object ${changePermissionObject} successfully.`,
-            })
-            setOpenChangePermission(false)
-            setChangePermissionObject("")
-            setObjectPermission("")
-            await refresh()
-        } catch (e) {
-            toast.add({
-                type: "error",
-                title: "Failed to change permission of the object.",
-                description: (e instanceof Error ? e.message : String(e)),
-            })
-        } finally {
-            setChangingPermission(false)
-        }
-    }
-    
-    const openRenameDialog = (name: string) => {
-        setOriginName(name)
-        setNewName(name)
-        setOpenRename(true)
-    }
-    
-    const openChangePermissionDialog = (name: string, permission: string) => {
-        setChangePermissionObject(name)
-        setObjectPermission(permission)
-        setOpenChangePermission(true)
     }
     
     const edit = (name: string) => {
@@ -593,79 +481,7 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                                         }
                                     </TableCell>
                                     <TableCell>
-                                        <div className="flex flex-row gap-2">
-                                            {
-                                                file.type !== "file" ? <></> : (
-                                                    <>
-                                                        {
-                                                            file.sizeBytes > 1024 * 1024 * 20 ? <></> : (
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="icon-sm"
-                                                                    className="hover:text-primary"
-                                                                    onClick={() => edit(file.name)}
-                                                                >
-                                                                    <PiPencil />
-                                                                </Button>
-                                                            )
-                                                        }
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon-sm"
-                                                            className="hover:text-primary"
-                                                            onClick={() => download(file.name)}
-                                                        >
-                                                            <PiDownload />
-                                                        </Button>
-                                                    </>
-                                                )
-                                            }
-                                            <Button
-                                                variant="outline"
-                                                size="icon-sm"
-                                                className="hover:text-primary"
-                                                onClick={() => copy("./" + directory.join("/"), file.name)}
-                                            >
-                                                <PiCopy />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="icon-sm"
-                                                className="hover:text-primary"
-                                                onClick={() => move("./" + directory.join("/"), file.name)}
-                                            >
-                                                <PiScissors />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="icon-sm"
-                                                className="hover:text-primary"
-                                                onClick={() => openRenameDialog(file.name)}
-                                                disabled={renaming}
-                                            >
-                                                {/* Place the dialog outside to prevent opening many dialogs at the same time*/}
-                                                <PiNotePencil />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="icon-sm"
-                                                className="hover:text-primary"
-                                                onClick={() => openChangePermissionDialog(file.name, file.permission)}
-                                                disabled={renaming}
-                                            >
-                                                {/* Place the dialog outside to prevent opening many dialogs at the same time*/}
-                                                <PiKey />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="icon-sm"
-                                                className="hover:text-destructive"
-                                                onClick={() => deleteObject(file.name)}
-                                                disabled={uploading}
-                                            >
-                                                <PiTrash />
-                                            </Button>
-                                        </div>
+                                        <InstanceFileOperationBar id={id} directory={directory} file={file} page={page} editFile={edit} setCopyInfo={copy} setMoveInfo={move} />
                                     </TableCell>
                                 </TableRow>
                             ))
@@ -684,52 +500,6 @@ export function InstanceFileManager({id}: InstanceFileManagerProps) {
                     )
                 }
             </div>
-            <Dialog open={openRename} onOpenChange={setOpenRename}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Rename</DialogTitle>
-                    </DialogHeader>
-                    <FieldGroup>
-                        <Field>
-                            <FieldLabel>New Name</FieldLabel>
-                            <Input value={newName}
-                                   onChange={(event) => setNewName(event.target.value)}
-                                   type="text" />
-                        </Field>
-                    </FieldGroup>
-                    <DialogFooter>
-                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                        <Button
-                            type="submit"
-                            onClick={rename}
-                            disabled={renaming}
-                        >
-                            Rename
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-            <Dialog open={openChangePermission} onOpenChange={setOpenChangePermission}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Change Permission</DialogTitle>
-                    </DialogHeader>
-                    <FilePermissionCheckbox 
-                        permission={objectPermission} 
-                        updateCallback={(perm) => setObjectPermission(perm)} 
-                    />
-                    <DialogFooter>
-                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                        <Button
-                            type="submit"
-                            onClick={changePermission}
-                            disabled={changingPermission || objectPermission.length < 10}
-                        >
-                            Change
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
             <div className="flex flex-row mt-6 gap-3 float-right items-center">
                 <Button variant="outline" size="icon-sm" onClick={() => setPage(page - 1)} disabled={page <= 1}>
                     <PiCaretLeft />
